@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>CORE</title>
+<meta name="claude:search" content="CORE is a personal gym and nutrition tracker web app in Turkish, locked behind a passcode, styled in a black-and-white gradient theme. It holds a 6-day push/pull/legs training program, logs weight and reps per set with a rest timer and automatic double-progression hints, tracks daily calories and protein from a Turkish food list, and charts body weight and waist circumference over time. A monochrome mobile-first workout log and lean-bulk tracker.">
+<style>
+:root{
+  --bg:#000000; --surface-1:#141418; --surface-2:#1c1c21; --surface-3:#26262c;
+  --text-primary:#f5f5f5; --text-secondary:#9a9aa2; --text-dim:#64646e;
+  --accent:#ffffff; --accent-soft:rgba(255,255,255,.10);
+  --series-1:#ffffff; --series-2:#8e8e96; --good:#ffffff;
+  --line:rgba(255,255,255,.09);
+  --grad-up:linear-gradient(135deg,#ffffff 0%,#bdbdc4 100%);
+  --grad-card:linear-gradient(150deg,#19191f 0%,#111114 100%);
+  --grad-dim:linear-gradient(135deg,#2e2e36 0%,#1a1a1f 100%);
+  --r:16px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#000}
+body{background:linear-gradient(180deg,#000 0%,#0b0b0e 35%,#141418 100%);background-attachment:fixed}
+html,body{margin:0;padding:0;color:var(--text-primary);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+  font-size:16px;line-height:1.45;overscroll-behavior-y:none}
+body{padding-bottom:calc(78px + var(--safe-b))}
+button,input,select{font-family:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:none;background:none}
+input,select{background:var(--surface-3);border:1px solid var(--line);border-radius:10px;
+  padding:10px 12px;color:var(--text-primary);width:100%}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+input[type=number]{-moz-appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.hide{display:none!important}
+
+/* ---------- LOCK ---------- */
+#lock{position:fixed;inset:0;background:radial-gradient(120% 80% at 50% 0%,#1d1d23 0%,#000 65%);z-index:100;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px}
+#lock h1{font-size:52px;margin:0;letter-spacing:10px;font-weight:900;text-indent:10px;
+  background:linear-gradient(135deg,#fff 0%,#fff 35%,#6e6e78 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+#lock .rule{width:64px;height:2px;background:var(--grad-up);border-radius:2px;margin-top:-6px}
+#lock p{color:var(--text-secondary);margin:0;text-align:center;font-size:14px;max-width:300px}
+#lock .box{width:100%;max-width:300px;display:flex;flex-direction:column;gap:10px}
+#lockErr{color:#eb6263;font-size:14px;min-height:20px;text-align:center}
+
+/* ---------- SHELL ---------- */
+header{padding:18px 18px 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+header h2{margin:0;font-size:26px;font-weight:900;letter-spacing:-.8px}
+.sub{color:var(--text-secondary);font-size:13px;margin-top:2px}
+main{padding:0 18px}
+.card{background:var(--grad-card);border:1px solid var(--line);border-radius:var(--r);
+  padding:16px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:15px;font-weight:700;letter-spacing:-.2px}
+.row{display:flex;gap:10px;align-items:center}
+.grow{flex:1}
+.btn{background:var(--grad-up);color:#0a0a0a;border-radius:12px;padding:13px 16px;
+  font-weight:700;text-align:center;width:100%;font-size:15px}
+.btn.ghost{background:var(--grad-dim);color:var(--text-primary);border:1px solid var(--line)}
+.btn.sm{padding:9px 13px;width:auto;font-size:14px;border-radius:10px}
+.btn:active{transform:scale(.98)}
+.pill{background:var(--surface-3);border-radius:999px;padding:5px 11px;font-size:12px;
+  color:var(--text-secondary);font-weight:600;white-space:nowrap}
+.pill.on{background:var(--grad-up);color:#0a0a0a}
+
+/* ---------- STATS ---------- */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--grad-card);border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center}
+.stat b{display:block;font-size:22px;font-weight:900;letter-spacing:-1px}
+.stat span{font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px}
+
+/* ---------- EXERCISE ---------- */
+.ex{background:var(--grad-card);border:1px solid var(--line);border-radius:var(--r);
+  margin-bottom:10px;overflow:hidden}
+.ex.done{border-color:rgba(255,255,255,.3)}
+.ex-head{padding:14px 16px;display:flex;align-items:center;gap:10px}
+.ex-head .n{width:26px;height:26px;border-radius:8px;background:var(--surface-3);
+  display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--text-secondary);flex:none}
+.ex.done .ex-head .n{background:var(--grad-up);color:#0a0a0a}
+.ex-head .t{flex:1;min-width:0}
+.ex-head .t b{display:block;font-size:15px;font-weight:700;letter-spacing:-.2px}
+.ex-head .t span{font-size:12px;color:var(--text-secondary)}
+.chev{color:var(--text-dim);font-size:13px;transition:transform .2s}
+.ex.open .chev{transform:rotate(180deg)}
+.ex-body{padding:0 16px 14px;border-top:1px solid var(--line);margin-top:0}
+.last{font-size:12px;color:var(--text-dim);padding:10px 0 6px}
+.last b{color:var(--text-secondary)}
+.setrow{display:grid;grid-template-columns:28px 1fr 1fr 42px;gap:8px;align-items:center;margin-bottom:8px}
+.setrow .s{font-size:12px;color:var(--text-dim);font-weight:700;text-align:center}
+.setrow input{padding:10px 8px;text-align:center;font-weight:700}
+.setrow .chk{width:42px;height:42px;border-radius:11px;background:var(--surface-3);
+  display:grid;place-items:center;font-size:17px;color:var(--text-dim)}
+.setrow .chk.on{background:var(--grad-up);color:#0a0a0a}
+.unit{font-size:10px;color:var(--text-dim);text-align:center;text-transform:uppercase;letter-spacing:.6px}
+.uprow{display:grid;grid-template-columns:28px 1fr 1fr 42px;gap:8px;margin-bottom:4px}
+.tip{background:var(--accent-soft);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:9px 12px;
+  font-size:12.5px;font-weight:600;margin-top:8px}
+.tip.ok{background:rgba(255,255,255,.05);color:var(--text-secondary);border-color:var(--line)}
+
+/* ---------- TIMER ---------- */
+#timerBar{position:fixed;left:0;right:0;bottom:calc(72px + var(--safe-b));z-index:40;
+  padding:0 14px;pointer-events:none}
+#timerBar .inner{background:var(--grad-up);border-radius:14px;padding:11px 16px;display:flex;
+  align-items:center;justify-content:space-between;pointer-events:auto;
+  box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#timerBar b{font-size:20px;font-variant-numeric:tabular-nums;font-weight:900;color:#0a0a0a}
+#timerBar span{font-size:12px;color:rgba(0,0,0,.6);font-weight:700}
+#timerBar button{color:#0a0a0a;font-weight:800;font-size:13px;padding:6px 10px;
+  background:rgba(0,0,0,.12);border-radius:9px}
+
+/* ---------- NUTRITION ---------- */
+.bar{height:10px;background:var(--surface-3);border-radius:99px;overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .3s}
+.barlab{display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary)}
+.barlab b{color:var(--text-primary);font-weight:800;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.chip{background:var(--surface-3);border-radius:10px;padding:8px 11px;font-size:13px;font-weight:600}
+.chip:active{background:var(--grad-up);color:#0a0a0a}
+.ent{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.ent:last-child{border:none}
+.ent .x{color:var(--text-dim);font-size:18px;padding:0 4px}
+.ent .m{font-size:12px;color:var(--text-secondary);white-space:nowrap}
+
+/* ---------- CHART ---------- */
+.chartwrap{margin-top:6px}
+.chartwrap svg{display:block;width:100%;height:120px;overflow:visible}
+.ax{font-size:10px;fill:var(--text-dim)}
+.endlab{font-size:11px;font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+th{text-align:left;font-size:11px;color:var(--text-dim);text-transform:uppercase;
+  letter-spacing:.5px;font-weight:700;padding:6px 0;border-bottom:1px solid var(--line)}
+td{padding:8px 0;border-bottom:1px solid var(--line);color:var(--text-secondary)}
+td:first-child{color:var(--text-primary);font-weight:600}
+tr:last-child td{border:none}
+.delta{font-weight:700}
+
+/* ---------- PROGRAM VIEW ---------- */
+.dayhead{display:flex;align-items:center;gap:9px;margin:0 0 10px}
+.dayhead b{font-size:15px;font-weight:800}
+.plist{list-style:none;margin:0;padding:0}
+.plist li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;
+  border-bottom:1px solid var(--line);font-size:14px}
+.plist li:last-child{border:none}
+.plist span{color:var(--text-secondary);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ---------- NAV ---------- */
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(0,0,0,.88);
+  backdrop-filter:blur(14px);border-top:1px solid var(--line);
+  padding:8px 2px calc(8px + var(--safe-b));display:grid;grid-template-columns:repeat(6,1fr);z-index:50}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;
+  color:var(--text-dim);font-size:9.5px;font-weight:700;letter-spacing:0}
+nav button.on{color:#fff}
+nav .ic{font-size:18px;line-height:1;filter:grayscale(1)}
+.note{font-size:12px;color:var(--text-dim);line-height:1.5}
+.sep{height:1px;background:var(--line);margin:14px 0}
+.toast{position:fixed;bottom:calc(92px + var(--safe-b));left:50%;transform:translateX(-50%);
+  background:var(--grad-dim);border:1px solid var(--line);color:var(--text-primary);padding:11px 18px;border-radius:12px;
+  font-size:14px;font-weight:600;z-index:90;box-shadow:0 8px 24px rgba(0,0,0,.5);
+  opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
+</style>
+</head>
+<body>
+
+<!-- ============ LOCK ============ -->
+<div id="lock">
+  <h1>CORE</h1>
+  <div class="rule"></div>
+  <p id="lockMsg">Şifreni gir</p>
+  <div class="box">
+    <input type="password" id="pw" inputmode="numeric" placeholder="••••" autocomplete="off">
+    <input type="password" id="pw2" class="hide" placeholder="Şifreyi tekrar gir" autocomplete="off">
+    <button class="btn" id="lockBtn">Gir</button>
+    <div id="lockErr"></div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hide">
+  <header>
+    <div>
+      <h2 id="pgTitle">Bugün</h2>
+      <div class="sub" id="pgSub"></div>
+    </div>
+    <div class="pill" id="streakPill">🔥 0</div>
+  </header>
+  <main>
+    <section id="v-today"></section>
+    <section id="v-program" class="hide"></section>
+    <section id="v-food" class="hide"></section>
+    <section id="v-kitchen" class="hide"></section>
+    <section id="v-body" class="hide"></section>
+    <section id="v-set" class="hide"></section>
+  </main>
+</div>
+
+<div id="timerBar" class="hide"><div class="inner">
+  <div><b id="tmTime">2:00</b> <span>dinlenme</span></div>
+  <div class="row" style="gap:6px">
+    <button onclick="addTime(30)">+30sn</button>
+    <button onclick="stopTimer()">Bitir</button>
+  </div>
+</div></div>
+
+<nav id="nav" class="hide">
+  <button data-v="today" class="on"><span class="ic">🏋️</span>Bugün</button>
+  <button data-v="program"><span class="ic">📋</span>Program</button>
+  <button data-v="food"><span class="ic">🍗</span>Beslenme</button>
+  <button data-v="kitchen"><span class="ic">🍳</span>Mutfak</button>
+  <button data-v="body"><span class="ic">📏</span>Ölçüm</button>
+  <button data-v="set"><span class="ic">⚙️</span>Ayarlar</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   CORE — kişisel antrenman & beslenme takibi
+   Tüm veri bu cihazın tarayıcısında (localStorage) durur.
+   ============================================================ */
+
+/* ---------- PROGRAM ---------- */
+const PROGRAM = {
+  1:{name:"PUSH A",focus:"Göğüs + Omuz + Triceps",ex:[
+    {n:"Incline Dumbbell Press",s:3,lo:8,hi:10,rir:"RIR 2"},
+    {n:"Chest Press Machine",s:2,lo:8,hi:12,rir:"RIR 2"},
+    {n:"Cable Fly / Pec Deck",s:2,lo:10,hi:12,rir:"RIR 1-2"},
+    {n:"Machine Shoulder Press",s:2,lo:8,hi:12,rir:"RIR 2"},
+    {n:"Dumbbell Lateral Raise",s:3,lo:12,hi:15,rir:"RIR 1-2"},
+    {n:"Rope Triceps Pushdown",s:3,lo:10,hi:15,rir:"RIR 1-2"},
+    {n:"Overhead Cable Triceps Ext.",s:2,lo:10,hi:15,rir:"RIR 1-2"}]},
+  2:{name:"PULL A",focus:"Sırt + Biceps + Arka Omuz",ex:[
+    {n:"Lat Pulldown",s:3,lo:8,hi:12,rir:"RIR 2"},
+    {n:"Low Row Machine",s:2,lo:8,hi:12,rir:"RIR 2"},
+    {n:"Seated Cable Row",s:2,lo:10,hi:12,rir:"RIR 1-2"},
+    {n:"Reverse Pec Deck",s:2,lo:10,hi:12,rir:"RIR 1-2"},
+    {n:"Barbell / Cable Curl",s:3,lo:8,hi:12,rir:"RIR 1-2"},
+    {n:"Reverse Curl",s:2,lo:10,hi:12,rir:"RIR 1-2"}]},
+  3:{name:"LEGS A",focus:"Bacak + Karın",ex:[
+    {n:"Hack Squat / Leg Press",s:4,lo:8,hi:12,rir:"RIR 2"},
+    {n:"Romanian Deadlift",s:3,lo:8,hi:12,rir:"RIR 2 · bel nötr",new:1},
+    {n:"Leg Extension",s:3,lo:10,hi:15,rir:"RIR 1-2"},
+    {n:"Seated Leg Curl",s:3,lo:10,hi:12,rir:"RIR 1-2"},
+    {n:"Standing Calf Raise",s:3,lo:10,hi:15,rir:"RIR 1",new:1},
+    {n:"Abs Machine",s:2,lo:10,hi:15,rir:"RIR 1-2"}]},
+  4:{name:"PUSH B",focus:"Göğüs + Omuz + Triceps",ex:[
+    {n:"Incline Machine / Smith Press",s:3,lo:8,hi:12,rir:"RIR 2"},
+    {n:"Flat Dumbbell Chest Press",s:2,lo:8,hi:12,rir:"RIR 2"},
+    {n:"Cable Fly",s:2,lo:12,hi:15,rir:"RIR 1"},
+    {n:"Machine Shoulder Press",s:2,lo:8,hi:12,rir:"RIR 2"},
+    {n:"Cable Lateral Raise",s:3,lo:12,hi:20,rir:"RIR 2"},
+    {n:"Rope Triceps Pushdown",s:2,lo:10,hi:15,rir:"RIR 1"},
+    {n:"Overhead Cable Extension",s:2,lo:10,hi:15,rir:"RIR 1"}]},
+  5:{name:"PULL B",focus:"Sırt + Biceps + Önkol",ex:[
+    {n:"Neutral Grip Lat Pulldown",s:3,lo:6,hi:10,rir:"RIR 2"},
+    {n:"Seated Cable Row",s:3,lo:8,hi:12,rir:"RIR 2"},
+    {n:"Low Row Machine",s:2,lo:10,hi:15,rir:"RIR 1-2"},
+    {n:"Rear Delt Cable Fly",s:3,lo:12,hi:15,rir:"RIR 1"},
+    {n:"Preacher Curl",s:3,lo:8,hi:12,rir:"RIR 1-2"},
+    {n:"Hammer Curl",s:2,lo:10,hi:15,rir:"RIR 1"}]},
+  6:{name:"LEGS B",focus:"Bacak + Karın · kısa (~35 dk)",ex:[
+    {n:"Leg Press",s:3,lo:10,hi:15,rir:"RIR 2"},
+    {n:"Hip Thrust",s:3,lo:8,hi:12,rir:"RIR 2",new:1},
+    {n:"Lying Leg Curl",s:3,lo:10,hi:15,rir:"RIR 1-2"},
+    {n:"Seated Calf Raise",s:3,lo:12,hi:20,rir:"RIR 1",new:1},
+    {n:"Plank",s:3,lo:30,hi:60,rir:"saniye",time:1}]},
+  0:{name:"DİNLENME",focus:"Yürüyüş + iyi uyku",ex:[]}
+};
+/* Ev core — haftada 2-3 gün, 10-12 dk. Ağırlıklı oblik YOK (bel kalınlaştırır). */
+const CORE_HOME=[
+ {n:"Dead Bug",s:3,lo:8,hi:12,rir:"her taraf · bel yere yapışık",bw:1},
+ {n:"Reverse Crunch",s:3,lo:10,hi:15,rir:"RIR 1-2 · sallanma yok",bw:1},
+ {n:"Hollow Hold",s:3,lo:20,hi:40,rir:"saniye",time:1},
+ {n:"Side Plank",s:2,lo:20,hi:40,rir:"saniye · her taraf",time:1},
+ {n:"Plank",s:3,lo:30,hi:60,rir:"saniye",time:1}
+];
+const DAYN=["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
+
+/* ---------- YEMEK ---------- */
+const FOODS=[
+ ["Tavuk göğsü 150g",248,46],["Dana kıyma 100g",250,26],["Ton balığı 1 kutu",180,36],
+ ["Yumurta 1 adet",78,6],["Whey 1 ölçek",120,24],["Lor peyniri 100g",98,11],
+ ["Beyaz peynir 50g",130,9],["Yoğurt 200g",120,7],["Süt 1 bardak",155,8],
+ ["Ayran 250ml",95,5],["Pirinç pilavı 150g",200,4],["Bulgur pilavı 150g",125,4],
+ ["Makarna 200g",310,11],["Ekmek 2 dilim",160,5],["Yulaf 60g",230,8],
+ ["Mercimek çorbası",180,9],["Muz 1 adet",105,1],["Fındık ezmesi 2 yk",180,6],
+ ["Badem 30g",174,6],["Zeytinyağı 1 yk",120,0],["Tantuni dürüm",450,25],["Kuruyemiş karışık 40g",240,7],
+ ["Süzme peynir 150g",150,20],["Ceviz 30g",196,5],["Bal 1 yk",60,0],
+ ["Tavuk göğsü 200g",330,62],["Dürüm ekmeği",180,5],["Haşlanmış patates 200g",150,4]
+];
+
+/* ---------- GÜNLÜK YEMEK PLANI ---------- */
+const MEALS=[
+ {id:"m1",t:"Tembel Yulaf",when:"Kalkınca · 5 dk · ocak yok",k:790,p:47,
+  items:[["Yulaf 60g",230,8],["Whey 1 ölçek",120,24],["Muz 1 adet",105,1],["Fındık ezmesi 2 yk",180,6],["Süt 250ml",155,8]],
+  steps:["Derin bir kaseye 6 yemek kaşığı (60 g) yulaf koy.",
+   "Üstüne 1 bardak (250 ml) süt dök.",
+   "1 ölçek whey ekle, muzu elinle koparıp at, 2 yemek kaşığı fındık ezmesi koy.",
+   "Kaşıkla 20 saniye karıştır. Bitti.",
+   "DAHA TEMBEL YOL: akşam yatmadan hazırla, buzdolabına koy. Sabah kaşığı al ye — hem daha lezzetli olur."]},
+ {id:"m2",t:"Tavuklu Pilav Tabağı",when:"Öğlen · dükkandan",k:840,p:62,
+  items:[["Tavuk göğsü 150g",248,46],["Pirinç pilavı 250g",330,7],["Yoğurt 200g",120,7],["Salata + 1 yk zeytinyağı",140,2]],
+  steps:["Dükkanda tavuğu ızgarada/sacda pişirt — 150 g, avuç içi büyüklüğünde kalın bir parça.",
+   "Yanına 1,5 kepçe pilav.",
+   "Üstüne 1 kâse yoğurt, yanına domates-salatalık-maydanoz + 1 yemek kaşığı zeytinyağı.",
+   "Tavuğu baharatla: kekik, pul biber, kimyon. Tatsız yemek sürdürülebilir olmaz."]},
+ {id:"m3",t:"Dükkan Molası",when:"İkindi · sıfır emek",k:545,p:30,
+  items:[["Tantuni dürüm",450,25],["Ayran 250ml",95,5]],
+  steps:["Dükkandasın zaten — 1 dürüm tantuni, bol etli yaptır.",
+   "Yanına ayran. Kola/gazoz değil, boşuna 150 kcal.",
+   "Antrenman öncesi 1,5-2 saat olsun ki mide rahat olsun."]},
+ {id:"m4",t:"Kıymalı Makarna",when:"Akşam · 15 dk",k:750,p:43,
+  items:[["Dana kıyma 100g",250,26],["Makarna 125g kuru",440,15],["Domates sos",60,2]],
+  steps:["Tencereye su koy, kaynamaya bırak. Tuzu unutma.",
+   "Tavaya 100 g kıymayı at — yağ koyma, kıyma kendi yağını verir. Rengi dönene kadar 5-6 dk karıştır.",
+   "Üstüne 2-3 kaşık salça veya 1 rende domates, yarım bardak su. 5 dk kısık ateş.",
+   "Makarnayı 8-10 dk haşla, süz, sosun üstüne at, karıştır.",
+   "TEMBEL ALTERNATİF: dükkandan 150 g et al, yanına bulgur pilavı + yoğurt. Aynı hesap, sıfır bulaşık."]},
+ {id:"m5",t:"Gece Öğünü",when:"Yatmadan 1 saat · 2 dk",k:390,p:25,
+  items:[["Süzme peynir 150g",150,20],["Badem/ceviz 30g",180,5],["Bal 1 yk",60,0]],
+  steps:["Kâseye süzme peyniri koy, üstüne 1 yemek kaşığı bal gez, bir avuç (30 g) badem veya ceviz at.",
+   "Yavaş sindirilen protein — gece boyu kas onarımı için.",
+   "Bu öğün aynı zamanda senin AYAR DÜĞMEN: bel fazla açılıyorsa ilk bunu çıkar (−390 kcal)."]}
+];
+const SUPPS=[
+ ["Kreatin monohidrat 5 g","Her gün, saati fark etmez. Antrenman yapmadığın gün de al."],
+ ["Whey 1 ölçek","Zaten Öğün 1'de. Ekstra gerekmez."],
+ ["D vitamini","Yemekle beraber. Kış + kapalı ortam = çoğu kişide düşük."],
+ ["Omega-3","Haftada 2 kez balık yemiyorsan."]
+];
+const USELESS="BCAA, glutamin, L-karnitin, test booster, 'fat burner', arginin — elinde varsa bitir ama yenisini alma. Kanıtı yok, parana yazık.";
+
+/* ---------- STORAGE ---------- */
+const K="huge188";
+let D={pw:null,kcal:3300,prot:180,logs:{},food:{},body:[],open:null,supp:{},mdone:{}};
+function load(){try{const r=localStorage.getItem(K);if(r)D=Object.assign(D,JSON.parse(r));}catch(e){}}
+function save(){try{localStorage.setItem(K,JSON.stringify(D));}catch(e){toast("Kayıt başarısız (depolama dolu/kapalı)");}}
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return"h"+h;}
+const dk=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=()=>dk(new Date());
+const trDate=d=>{const x=new Date(d+"T12:00:00");return x.getDate()+" "+["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"][x.getMonth()];};
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");
+  clearTimeout(t._x);t._x=setTimeout(()=>t.classList.remove("show"),1900);}
+
+/* ---------- LOCK ---------- */
+load();
+const lock=document.getElementById("lock"),pw=document.getElementById("pw"),
+      pw2=document.getElementById("pw2"),lerr=document.getElementById("lockErr"),
+      lmsg=document.getElementById("lockMsg"),lbtn=document.getElementById("lockBtn");
+if(!D.pw){lmsg.textContent="İlk kurulum — kendine bir şifre belirle";pw.placeholder="Yeni şifre";
+  pw2.classList.remove("hide");lbtn.textContent="Kaydet ve başla";}
+lbtn.onclick=()=>{
+  const a=pw.value.trim();
+  if(!D.pw){
+    if(a.length<4)return lerr.textContent="En az 4 karakter.";
+    if(a!==pw2.value.trim())return lerr.textContent="Şifreler aynı değil.";
+    D.pw=hash(a);save();unlock();
+  }else{ hash(a)===D.pw?unlock():(lerr.textContent="Yanlış şifre.",pw.value=""); }
+};
+pw.addEventListener("keydown",e=>{if(e.key==="Enter")lbtn.click()});
+pw2.addEventListener("keydown",e=>{if(e.key==="Enter")lbtn.click()});
+function unlock(){lock.classList.add("hide");document.getElementById("app").classList.remove("hide");
+  document.getElementById("nav").classList.remove("hide");render();}
+
+/* ---------- NAV ---------- */
+let view="today";
+document.getElementById("nav").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  view=b.dataset.v;
+  document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));
+  render();window.scrollTo(0,0);
+});
+
+/* ---------- STREAK ---------- */
+function streak(){
+  let n=0,d=new Date();
+  for(let i=0;i<400;i++){
+    const k=dk(d),dow=d.getDay();
+    const rest=PROGRAM[dow].ex.length===0;
+    const done=!!(D.logs[k]&&D.logs[k].done);
+    if(done)n++;
+    else if(rest){/* dinlenme gunu seriyi bozmaz */}
+    else if(i===0){/* bugun henuz yapilmamis olabilir */}
+    else break;
+    d.setDate(d.getDate()-1);
+  }
+  return n;
+}
+
+/* ---------- RENDER ---------- */
+function render(){
+  document.getElementById("streakPill").textContent="🔥 "+streak();
+  ["today","program","food","kitchen","body","set"].forEach(v=>
+    document.getElementById("v-"+v).classList.toggle("hide",v!==view));
+  ({today:rToday,program:rProgram,food:rFood,kitchen:rKitchen,body:rBody,set:rSet})[view]();
+}
+
+/* ========== BUGÜN ========== */
+function lastFor(name,beforeKey){
+  const keys=Object.keys(D.logs).filter(k=>k<beforeKey).sort().reverse();
+  for(const k of keys){const s=D.logs[k]&&D.logs[k].ex&&D.logs[k].ex[name];
+    if(s&&s.some(x=>x.w||x.r))return{date:k,sets:s};}
+  return null;}
+
+function rToday(){
+  const k=today(),dow=new Date().getDay(),P=PROGRAM[dow];
+  document.getElementById("pgTitle").textContent=DAYN[dow];
+  document.getElementById("pgSub").textContent=P.name+" · "+P.focus;
+  const el=document.getElementById("v-today");
+  if(!P.ex.length){
+    el.innerHTML=`<div class="card" style="text-align:center;padding:34px 18px">
+      <div style="font-size:42px;filter:grayscale(1)">😴</div><h3 style="margin:10px 0 4px;font-size:18px">Dinlenme günü</h3>
+      <div class="note">Kas dinlenirken büyür. 20-30 dk tempolu yürüyüş + 7-8 saat uyku.<br>
+      Yemeği aksatma — dinlenme günü de bulk günü.</div></div>
+      <div class="card"><h3>Haftalık düzen</h3><ul class="plist">
+      ${[1,2,3,4,5,6,0].map(d=>`<li><b style="font-weight:${d===dow?800:500}">${DAYN[d]}</b>
+        <span style="${d===dow?'color:#fff;font-weight:800':''}">${PROGRAM[d].name}</span></li>`).join("")}
+      </ul></div>`+coreBlock(k);
+    return;}
+  const log=D.logs[k]||(D.logs[k]={ex:{},done:false});
+  let totSets=0,doneSets=0,vol=0;
+  P.ex.forEach(x=>{const s=log.ex[x.n]||[];totSets+=x.s;
+    s.forEach(q=>{if(q.ok){doneSets++;vol+=(+q.w||0)*(+q.r||0);}})});
+
+  el.innerHTML=`<div class="stats">
+      <div class="stat"><b>${doneSets}/${totSets}</b><span>Set</span></div>
+      <div class="stat"><b>${Math.round(vol).toLocaleString("tr")}</b><span>Hacim kg</span></div>
+      <div class="stat"><b>${P.ex.length}</b><span>Hareket</span></div>
+    </div>`+
+    P.ex.map((x,i)=>exCard(x,i,k,log)).join("")+
+    `<button class="btn ${log.done?'ghost':''}" onclick="finishDay()" style="margin:6px 0 14px">
+      ${log.done?"✅ Antrenman tamamlandı":"Antrenmanı bitir"}</button>`+coreBlock(k);
+}
+
+/* ---- EV CORE ---- */
+function coreWeek(){
+  let n=0,d=new Date();
+  for(let i=0;i<7;i++){const key=dk(d);if(D.logs[key]&&D.logs[key].core)n++;d.setDate(d.getDate()-1);}
+  return n;}
+function coreBlock(k){
+  const log=D.logs[k]||(D.logs[k]={ex:{},done:false});
+  const w=coreWeek();
+  if(!log.core)return `<div class="card" style="margin-bottom:24px">
+    <h3>Ev core <span style="color:var(--text-dim);font-weight:500">· bu hafta ${w}/3</span></h3>
+    <div class="note" style="margin-bottom:10px">Aletsiz, 10-12 dk. Haftada 2-3 gün yeterli — her gün gerekmez.</div>
+    <button class="btn ghost" onclick="openCore()">Ev core ekle</button></div>`;
+  return `<div class="card" style="margin-bottom:24px;padding-bottom:6px">
+    <h3>Ev core <span style="color:var(--text-dim);font-weight:500">· bu hafta ${w}/3</span></h3>
+    <div style="margin:0 -16px">${CORE_HOME.map((x,i)=>exCard(x,i,k,log)).join("")}</div>
+    <button class="btn ghost" style="margin-bottom:14px" onclick="closeCore()">Core'u kaldır</button></div>`;
+}
+window.openCore=()=>{D.logs[today()].core=true;save();rToday();};
+window.closeCore=()=>{const l=D.logs[today()];l.core=false;
+  CORE_HOME.forEach(x=>{const s=l.ex[x.n];if(s&&!s.some(q=>q.ok||q.r))delete l.ex[x.n];});
+  save();rToday();};
+
+function exCard(x,i,k,log){
+  const sets=log.ex[x.n]||(log.ex[x.n]=Array.from({length:x.s},()=>({w:"",r:"",ok:false})));
+  while(sets.length<x.s)sets.push({w:"",r:"",ok:false});
+  const allOk=sets.slice(0,x.s).every(s=>s.ok);
+  const open=D.open===x.n;
+  const L=lastFor(x.n,k);
+  let tip="";
+  if(L){const hit=L.sets.slice(0,x.s).every(s=>s.ok&&(+s.r)>=x.hi);
+    if(hit)tip=`<div class="tip">⬆️ Geçen sefer tüm setlerde ${x.hi} tekrara ulaştın — ağırlığı artır.</div>`;}
+  if(allOk&&!tip)tip=`<div class="tip ok">✅ Bu hareket tamamlandı.</div>`;
+  return `<div class="ex ${allOk?'done':''} ${open?'open':''}">
+    <div class="ex-head" onclick="toggleEx('${esc(x.n)}')">
+      <div class="n">${allOk?'✓':i+1}</div>
+      <div class="t"><b>${x.n}${x.new?' <span style="color:#fff;font-size:11px;background:rgba(255,255,255,.12);padding:1px 5px;border-radius:5px">YENİ</span>':''}</b>
+        <span>${x.s} × ${x.lo}-${x.hi} · ${x.rir}</span></div>
+      <div class="chev">▼</div>
+    </div>
+    ${open?`<div class="ex-body">
+      <div class="last">${L?`Geçen (${trDate(L.date)}): <b>${L.sets.filter(s=>s.w||s.r).map(s=>(s.w||"-")+"kg×"+(s.r||"-")).join("  ·  ")}</b>`:"İlk kez yapıyorsun — rahat bir ağırlıkla başla."}</div>
+      <div class="uprow"><div></div><div class="unit">${x.time||x.bw?'—':'kg'}</div><div class="unit">${x.time?'saniye':'tekrar'}</div><div></div></div>
+      ${sets.slice(0,x.s).map((s,j)=>`<div class="setrow">
+        <div class="s">${j+1}</div>
+        <input type="number" inputmode="decimal" value="${s.w}" placeholder="${x.time||x.bw?'–':'0'}" ${x.time||x.bw?'disabled':''} oninput="setV('${esc(x.n)}',${j},'w',this.value)">
+        <input type="number" inputmode="numeric" value="${s.r}" placeholder="${x.lo}" oninput="setV('${esc(x.n)}',${j},'r',this.value)">
+        <div class="chk ${s.ok?'on':''}" onclick="tick('${esc(x.n)}',${j})">✓</div>
+      </div>`).join("")}
+      ${tip}
+    </div>`:""}
+  </div>`;
+}
+function esc(s){return s.replace(/'/g,"\\'");}
+window.toggleEx=n=>{D.open=D.open===n?null:n;save();render();};
+window.setV=(n,j,f,v)=>{D.logs[today()].ex[n][j][f]=v;save();};
+window.tick=(n,j)=>{const s=D.logs[today()].ex[n][j];s.ok=!s.ok;save();
+  if(s.ok)startTimer(120);rToday();};
+window.finishDay=()=>{const l=D.logs[today()];l.done=!l.done;save();
+  toast(l.done?"Kayıt alındı 💪":"Geri alındı");render();};
+
+/* ---------- TIMER ---------- */
+let tmId=null,tmLeft=0;
+function startTimer(s){tmLeft=s;document.getElementById("timerBar").classList.remove("hide");
+  paint();clearInterval(tmId);tmId=setInterval(()=>{tmLeft--;paint();
+    if(tmLeft<=0){beep();stopTimer();}},1000);}
+function paint(){document.getElementById("tmTime").textContent=
+  Math.floor(tmLeft/60)+":"+String(Math.max(tmLeft%60,0)).padStart(2,"0");}
+window.addTime=s=>{tmLeft+=s;paint();};
+window.stopTimer=()=>{clearInterval(tmId);document.getElementById("timerBar").classList.add("hide");};
+function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();
+  o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.setValueAtTime(.25,a.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.5);o.start();o.stop(a.currentTime+.5);}catch(e){}
+  if(navigator.vibrate)navigator.vibrate([200,100,200]);}
+
+/* ========== PROGRAM ========== */
+function rProgram(){
+  document.getElementById("pgTitle").textContent="Program";
+  document.getElementById("pgSub").textContent="Push / Pull / Legs · 6 gün";
+  document.getElementById("v-program").innerHTML=
+    [1,2,3,4,5,6,0].map(d=>{const P=PROGRAM[d];
+      if(!P.ex.length)return `<div class="card"><div class="dayhead"><div class="pill">${DAYN[d]}</div><b>Dinlenme</b></div>
+        <div class="note">Yürüyüş, uyku, bol yemek.</div></div>`;
+      return `<div class="card"><div class="dayhead"><div class="pill ${new Date().getDay()===d?'on':''}">${DAYN[d]}</div><b>${P.name}</b></div>
+        <div class="note" style="margin:-4px 0 8px">${P.focus}</div>
+        <ul class="plist">${P.ex.map(x=>`<li><div>${x.n}${x.new?' <b style="color:#fff;font-size:10px;opacity:.65">YENİ</b>':''}</div>
+          <span>${x.s}×${x.lo}-${x.hi}</span></li>`).join("")}</ul></div>`;}).join("")+
+    `<div class="card"><h3>Çift ilerleme (double progression)</h3>
+      <div class="note">Örnek — 3×8-10, 24 kg:<br><br>
+      <b style="color:var(--text-primary)">8 / 8 / 7</b> → sonraki <b style="color:var(--text-primary)">9 / 8 / 8</b> →
+      <b style="color:var(--text-primary)">10 / 9 / 9</b> → <b style="color:var(--text-primary)">10 / 10 / 10</b> → ağırlığı artır.<br><br>
+      Tüm setlerde üst tekrar sınırına ulaşınca ağırlık +2.5 kg. Yeni ağırlıkta tekrarlar alt sınıra düşebilir, normal.
+      Uygulama bunu kendi takip edip sana "⬆️ artır" diyor.</div></div>
+    <div class="card"><h3>Ev core · haftada 2-3 gün</h3>
+      <div class="note" style="margin:-4px 0 10px">Aletsiz, 10-12 dk. Antrenman sonrası ya da dinlenme günü.</div>
+      <ul class="plist">${CORE_HOME.map(x=>`<li><div>${x.n}</div>
+        <span>${x.s}×${x.lo}-${x.hi}${x.time?' sn':''}</span></li>`).join("")}</ul>
+      <div class="sep"></div>
+      <div class="note"><b style="color:var(--text-primary)">Bel ince kalsın diye kurallar:</b><br>
+      • Ağırlıklı yan mekik, ağırlıklı Russian twist, ağırlıklı side bend <b style="color:var(--text-primary)">YOK</b> — oblikleri kalınlaştırır.<br>
+      • Yukarıdakilerin hepsi "anti-hareket" egzersizi: karnı sıkılaştırır, çevreyi büyütmez.<br>
+      • Karın çalışmak göbek yağını eritmez. Görünür karın = yağ oranı işi, mutfakta olur.<br>
+      • Asıl faydası: RDL ve Hip Thrust'ta belini korur.</div></div>
+    <div class="card" style="margin-bottom:24px"><h3>İlk 2 hafta</h3>
+      <div class="note">• RIR 2 civarında kal, failure'a gitme.<br>
+      • Formu ağırlıktan önemli tut.<br>
+      • RDL ve Hip Thrust yeni — ilk hafta çok hafif başla, hareketi öğren.<br>
+      • Bel: RDL'de sırt nötr, bar bacağa yakın. Ağrı varsa dur.</div></div>`;
+}
+
+/* ========== BESLENME ========== */
+function rFood(){
+  document.getElementById("pgTitle").textContent="Beslenme";
+  document.getElementById("pgSub").textContent="Lean bulk · günlük hedef";
+  const k=today(),list=D.food[k]||(D.food[k]=[]);
+  const kc=list.reduce((a,b)=>a+b.k,0),pr=list.reduce((a,b)=>a+b.p,0);
+  const pc=Math.min(kc/D.kcal*100,100),pp=Math.min(pr/D.prot*100,100);
+  document.getElementById("v-food").innerHTML=`
+  <div class="card">
+    <div class="barlab"><span>Kalori</span><b>${kc} / ${D.kcal}</b></div>
+    <div class="bar"><i style="width:${pc}%;background:linear-gradient(90deg,#6e6e78,#ffffff)"></i></div>
+    <div class="barlab"><span>${kc>=D.kcal?'Hedef tamam ✅':(D.kcal-kc)+' kcal kaldı'}</span><span></span></div>
+    <div style="height:14px"></div>
+    <div class="barlab"><span>Protein</span><b>${pr} / ${D.prot} g</b></div>
+    <div class="bar"><i style="width:${pp}%;background:linear-gradient(90deg,#45454e,#e8e8ec)"></i></div>
+    <div class="barlab"><span>${pr>=D.prot?'Hedef tamam ✅':(D.prot-pr)+' g kaldı'}</span><span></span></div>
+  </div>
+  <div class="card"><h3>Günlük plan</h3>
+    <div class="note" style="margin-bottom:10px">5 hazır öğün, tarifleriyle. Tek tuşla buraya işlenir.</div>
+    <button class="btn ghost" onclick="goKitchen()">Mutfak'ı aç</button></div>
+  <div class="card"><h3>Hızlı ekle</h3>
+    <div class="chips">${FOODS.map((f,i)=>`<button class="chip" onclick="addF(${i})">${f[0]}</button>`).join("")}</div>
+  </div>
+  <div class="card"><h3>Kendin ekle</h3>
+    <div class="row" style="margin-bottom:8px"><input id="fn" placeholder="Yemek adı" class="grow"></div>
+    <div class="row" style="margin-bottom:10px">
+      <input id="fk" type="number" inputmode="numeric" placeholder="kcal">
+      <input id="fp" type="number" inputmode="numeric" placeholder="protein g">
+    </div>
+    <button class="btn ghost" onclick="addCustom()">Ekle</button>
+  </div>
+  <div class="card" style="margin-bottom:24px"><h3>Bugün yedikleri (${list.length})</h3>
+    ${list.length?list.map((f,i)=>`<div class="ent"><div class="grow">${f.n}</div>
+      <div class="m">${f.k} kcal · ${f.p}p</div><button class="x" onclick="delF(${i})">✕</button></div>`).join("")
+      :'<div class="note">Henüz bir şey eklemedin.</div>'}
+  </div>`;
+}
+window.goKitchen=()=>{view="kitchen";
+  document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x.dataset.v==="kitchen"));
+  render();window.scrollTo(0,0);};
+window.addF=i=>{const f=FOODS[i];D.food[today()].push({n:f[0],k:f[1],p:f[2]});save();rFood();toast(f[0]+" eklendi");};
+window.addCustom=()=>{const n=document.getElementById("fn").value.trim(),
+  k=+document.getElementById("fk").value||0,p=+document.getElementById("fp").value||0;
+  if(!n)return toast("İsim gir");D.food[today()].push({n,k,p});save();rFood();};
+window.delF=i=>{D.food[today()].splice(i,1);save();rFood();};
+
+/* ========== MUTFAK ========== */
+function rKitchen(){
+  document.getElementById("pgTitle").textContent="Mutfak";
+  const tk=MEALS.reduce((a,b)=>a+b.k,0),tp=MEALS.reduce((a,b)=>a+b.p,0);
+  document.getElementById("pgSub").textContent="Günlük plan · "+tk+" kcal / "+tp+" g protein";
+  const k=today(),sup=D.supp[k]||(D.supp[k]={});
+  document.getElementById("v-kitchen").innerHTML=`
+  <div class="card"><h3>Nasıl çalışır</h3>
+    <div class="note">Her gün <b style="color:var(--text-primary)">aynı 5 öğün</b>. Karar verme, düşünme, sayma.
+    Öğünü yiyince "Yedim" butonuna bas — kalori ve protein otomatik Beslenme sekmesine işlenir.<br><br>
+    Toplam <b style="color:var(--text-primary)">${tk} kcal / ${tp} g protein</b>. Hedefin biraz üstünde ama
+    dükkandan et bedava geldiği için protein fazlası sana sıfır maliyet.</div>
+    <button class="btn" style="margin-top:12px" onclick="addAllMeals()">Bugün hepsini yedim</button>
+  </div>
+  ${MEALS.map((m,i)=>mealCard(m,i,k)).join("")}
+  <div class="card"><h3>Pazar hazırlığı · 1 saat</h3>
+    <div class="note">Haftanın tek zahmetli işi. Dükkanda yap:<br><br>
+    <b style="color:var(--text-primary)">1.</b> 1 kg tavuk göğsünü baharatlayıp pişir, 5 kaba böl.<br>
+    <b style="color:var(--text-primary)">2.</b> Büyük tencerede pilav/bulgur yap, aynı kaplara paylaştır.<br>
+    <b style="color:var(--text-primary)">3.</b> Buzdolabına diz. 4 gün bozulmaz, kalanı derin dondurucuya.<br>
+    <b style="color:var(--text-primary)">4.</b> 5 kavanoza yulaf + whey tozunu kuru kuru koy. Sabah süt ekle, bitti.<br><br>
+    Bunu yaparsan hafta içi hiç yemek düşünmezsin. Yapmazsan 3. günde plan çöker.</div>
+  </div>
+  <div class="card"><h3>Takviyeler · bugün</h3>
+    ${SUPPS.map((x,i)=>`<div class="ent" onclick="tsup(${i})" style="cursor:pointer">
+      <div class="chk ${sup[i]?'on':''}" style="width:30px;height:30px;font-size:14px;border-radius:9px;background:${sup[i]?'var(--grad-up)':'var(--surface-3)'};color:${sup[i]?'#0a0a0a':'var(--text-dim)'};display:grid;place-items:center;flex:none">✓</div>
+      <div class="grow"><div style="font-weight:600">${x[0]}</div>
+      <div style="font-size:11.5px;color:var(--text-dim)">${x[1]}</div></div></div>`).join("")}
+    <div class="sep"></div>
+    <div class="note"><b style="color:var(--text-primary)">Elindekilerden işe yaramayanlar:</b><br>${USELESS}</div>
+  </div>
+  <div class="card" style="margin-bottom:24px"><h3>Tembel kuralları</h3>
+    <div class="note">• <b style="color:var(--text-primary)">Çeşitlilik düşmandır.</b> Her gün aynı şeyi ye. Karar vermek enerji harcar, sen de bırakırsın.<br>
+    • Bir öğünü kaçırdıysan telafi etme, sonrakine normal devam et.<br>
+    • Dışarıdasın ve plan bozuldu: 1 dürüm + 1 ayran + 1 whey. Gün kurtulur.<br>
+    • İştahın kapalıysa katı yemek yerine iç — yulaf shake'e 1 ölçek whey daha at, 120 kcal bedava.<br>
+    • Su: günde 3 litre. Kreatin kullanırken özellikle.</div>
+  </div>`;
+}
+function mealCard(m,i,k){
+  const done=(D.mdone[k]||{})[m.id];
+  const open=D.open==="meal-"+m.id;
+  return `<div class="ex ${done?'done':''} ${open?'open':''}">
+    <div class="ex-head" onclick="toggleEx('meal-${m.id}')">
+      <div class="n">${done?'✓':i+1}</div>
+      <div class="t"><b>${m.t}</b><span>${m.when} · ${m.k} kcal · ${m.p} g protein</span></div>
+      <div class="chev">▼</div></div>
+    ${open?`<div class="ex-body">
+      <div class="last" style="padding-bottom:10px">${m.items.map(x=>x[0]).join("  ·  ")}</div>
+      <ol style="margin:0 0 12px;padding-left:18px;font-size:13.5px;color:var(--text-secondary);line-height:1.6">
+        ${m.steps.map(x=>`<li style="margin-bottom:5px">${x}</li>`).join("")}</ol>
+      <button class="btn ${done?'ghost':''}" onclick="addMeal('${m.id}')">${done?'✓ Yedim olarak işaretlendi':'Yedim — beslenmeye ekle'}</button>
+    </div>`:""}</div>`;
+}
+window.addMeal=id=>{const k=today(),m=MEALS.find(x=>x.id===id);
+  const md=D.mdone[k]||(D.mdone[k]={});
+  if(md[id])return toast("Zaten eklenmiş");
+  D.food[k]=D.food[k]||[];m.items.forEach(x=>D.food[k].push({n:x[0],k:x[1],p:x[2]}));
+  md[id]=true;save();rKitchen();toast(m.t+" eklendi");};
+window.addAllMeals=()=>{const k=today();MEALS.forEach(m=>{
+  const md=D.mdone[k]||(D.mdone[k]={});if(md[m.id])return;
+  D.food[k]=D.food[k]||[];m.items.forEach(x=>D.food[k].push({n:x[0],k:x[1],p:x[2]}));md[m.id]=true;});
+  save();rKitchen();toast("Tüm gün eklendi 💪");};
+window.tsup=i=>{const k=today();D.supp[k]=D.supp[k]||{};D.supp[k][i]=!D.supp[k][i];save();rKitchen();};
+
+/* ========== ÖLÇÜM ========== */
+function rBody(){
+  document.getElementById("pgTitle").textContent="Ölçüm";
+  document.getElementById("pgSub").textContent="Kilo + bel çevresi";
+  const B=D.body.slice().sort((a,b)=>a.d<b.d?-1:1);
+  const last=B[B.length-1],first=B[0];
+  const dw=(last&&first&&B.length>1)?(last.w-first.w):0;
+  const db=(last&&first&&B.length>1&&last.b&&first.b)?(last.b-first.b):0;
+  document.getElementById("v-body").innerHTML=`
+  <div class="stats">
+    <div class="stat"><b>${last?last.w:"–"}</b><span>Kilo kg</span></div>
+    <div class="stat"><b>${last&&last.b?last.b:"–"}</b><span>Bel cm</span></div>
+    <div class="stat"><b style="color:var(--text-primary)">${dw>0?"+":""}${dw.toFixed(1)}</b><span>Değişim</span></div>
+  </div>
+  <div class="card"><h3>Yeni ölçüm</h3>
+    <div class="row" style="margin-bottom:10px">
+      <input id="bw" type="number" inputmode="decimal" step="0.1" placeholder="Kilo (kg)">
+      <input id="bb" type="number" inputmode="decimal" step="0.5" placeholder="Bel (cm)">
+    </div>
+    <button class="btn" onclick="addB()">Kaydet</button>
+    <div class="note" style="margin-top:10px">Haftada 1 kez, aynı sabah, aç karnına, tuvaletten sonra ölç.
+    Bel: göbek deliği hizasından, nefes vermeden normal dururken.</div>
+  </div>
+  ${B.length>1?`
+  <div class="card"><h3>Kilo <span style="color:var(--series-1)">———</span></h3>
+    <div class="chartwrap">${chart(B.map(x=>({d:x.d,v:x.w})),"var(--series-1)","kg",0)}</div></div>
+  ${B.some(x=>x.b)?`<div class="card"><h3>Bel çevresi <span style="color:var(--series-2)">– – –</span></h3>
+    <div class="chartwrap">${chart(B.filter(x=>x.b).map(x=>({d:x.d,v:x.b})),"var(--series-2)","cm",1)}</div></div>`:""}
+  <div class="card" style="margin-bottom:24px"><h3>Yorum</h3>
+    <div class="note">${verdict(dw,db,B.length,B.filter(x=>x.b).length>1)}</div></div>`:""}
+  <div class="card" style="margin-bottom:24px"><h3>Tüm kayıtlar</h3>
+    ${B.length?`<table><tr><th>Tarih</th><th>Kilo</th><th>Bel</th><th></th></tr>
+      ${B.slice().reverse().map(x=>`<tr><td>${trDate(x.d)}</td><td>${x.w} kg</td>
+      <td>${x.b?x.b+" cm":"–"}</td><td style="text-align:right">
+      <button class="x" style="color:var(--text-dim)" onclick="delB('${x.d}')">✕</button></td></tr>`).join("")}
+      </table>`:'<div class="note">Henüz ölçüm yok.</div>'}
+  </div>`;
+}
+function verdict(dw,db,n,hasB){
+  if(n<3)return "Trend için en az 3 hafta ölçüm lazım. Devam et.";
+  if(dw<=0)return "Kilo artmıyor — kalori yetmiyor. Günlük 200-300 kcal ekle (1 bardak süt + 2 yk fındık ezmesi gibi).";
+  if(!hasB)return "Kilo "+dw.toFixed(1)+" kg arttı ama bel ölçüsü yok. En az 2 kez bel ölç ki bu artışın kas mı yağ mı olduğunu söyleyebileyim.";
+  const r=db/dw;
+  if(r>0.5)return "⚠️ Bel kiloya göre fazla açılıyor ("+dw.toFixed(1)+" kg'a karşı "+db.toFixed(1)+" cm, sınır 0,5 cm/kg). Kaloriyi 200 kcal düşür, haftada 2×20 dk tempolu yürüyüş ekle.";
+  if(r<=0.25)return "✅ Mükemmel oran: "+dw.toFixed(1)+" kg aldın, bel sadece "+db.toFixed(1)+" cm. Bu hızda devam, istersen 100 kcal daha ekleyebilirsin.";
+  return "✅ Oran sağlıklı ("+db.toFixed(1)+" cm / "+dw.toFixed(1)+" kg, sınır 0,5 cm/kg). Aynen devam.";
+}
+function chart(pts,color,unit,dash){
+  if(pts.length<2)return"";
+  const W=320,H=110,PL=6,PR=42,PT=14,PB=20;
+  const vs=pts.map(p=>p.v),mn=Math.min(...vs),mx=Math.max(...vs),rg=(mx-mn)||1;
+  const x=i=>PL+i*(W-PL-PR)/(pts.length-1);
+  const y=v=>PT+(1-(v-mn)/rg)*(H-PT-PB);
+  const d=pts.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(p.v).toFixed(1)).join(" ");
+  const lastP=pts[pts.length-1];
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${unit} değişim grafiği">
+    <line x1="${PL}" y1="${y(mn).toFixed(1)}" x2="${W-PR}" y2="${y(mn).toFixed(1)}" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+    <line x1="${PL}" y1="${y(mx).toFixed(1)}" x2="${W-PR}" y2="${y(mx).toFixed(1)}" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${dash?' stroke-dasharray="5 4"':''}/>
+    ${pts.map((p,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.2" fill="${color}" stroke="var(--surface-1)" stroke-width="2"><title>${trDate(p.d)}: ${p.v} ${unit}</title></circle>`).join("")}
+    <text class="endlab" x="${(W-PR+7).toFixed(1)}" y="${(y(lastP.v)+4).toFixed(1)}" fill="${color}">${lastP.v} ${unit}</text>
+    <text class="ax" x="${PL}" y="${H-4}">${trDate(pts[0].d)}</text>
+    <text class="ax" x="${W-PR}" y="${H-4}" text-anchor="end">${trDate(lastP.d)}</text>
+  </svg>`;
+}
+window.addB=()=>{const w=+document.getElementById("bw").value,b=+document.getElementById("bb").value;
+  if(!w)return toast("Kiloyu gir");
+  D.body=D.body.filter(x=>x.d!==today());D.body.push({d:today(),w,b:b||null});save();rBody();toast("Ölçüm kaydedildi");};
+window.delB=d=>{D.body=D.body.filter(x=>x.d!==d);save();rBody();};
+
+/* ========== AYARLAR ========== */
+function rSet(){
+  document.getElementById("pgTitle").textContent="Ayarlar";
+  document.getElementById("pgSub").textContent="Hedefler · yedek · şifre";
+  const nDays=Object.values(D.logs).filter(l=>l.done).length;
+  document.getElementById("v-set").innerHTML=`
+  <div class="card"><h3>Günlük hedefler</h3>
+    <div class="row" style="margin-bottom:10px">
+      <div class="grow"><div class="unit" style="text-align:left;margin-bottom:4px">Kalori</div>
+        <input id="tk" type="number" value="${D.kcal}"></div>
+      <div class="grow"><div class="unit" style="text-align:left;margin-bottom:4px">Protein g</div>
+        <input id="tp" type="number" value="${D.prot}"></div>
+    </div>
+    <button class="btn ghost" onclick="saveT()">Güncelle</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="preset()">Önerilen: 3300 kcal / 175 g</button>
+    <div class="note" style="margin-top:10px">Hedef 90 kg için orta yol: <b style="color:var(--text-primary)">~3300 kcal / 175 g protein</b>,
+    haftada <b style="color:var(--text-primary)">0,35-0,40 kg</b> artış.<br><br>
+    Kontrol kuralı: her <b style="color:var(--text-primary)">+1 kg</b> kiloya karşı bel en fazla
+    <b style="color:var(--text-primary)">+0,5 cm</b> artmalı. Aşıyorsa 200 kcal kıs.</div>
+  </div>
+  <div class="card"><h3>İstatistik</h3>
+    <div class="row" style="gap:16px">
+      <div><div class="unit" style="text-align:left">Tamamlanan</div><b style="font-size:22px">${nDays} antrenman</b></div>
+      <div><div class="unit" style="text-align:left">Seri</div><b style="font-size:22px">🔥 ${streak()}</b></div>
+    </div>
+  </div>
+  <div class="card"><h3>Yedekleme</h3>
+    <div class="note" style="margin-bottom:10px">Veriler sadece bu tarayıcıda durur. Telefonu değiştirirsen
+    veya geçmişi silersen kaybolur — ayda bir yedek al.</div>
+    <div class="row"><button class="btn ghost" onclick="copyJ()">Yedeği kopyala</button>
+    <button class="btn ghost" onclick="document.getElementById('imp').click()">Yedek yükle</button></div>
+    <textarea id="bkp" class="hide" rows="4" readonly style="width:100%;margin-top:10px;background:var(--surface-3);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text-secondary);font-size:11px"></textarea>
+    <button class="btn ghost" style="margin-top:8px" onclick="expJ()">Yedeği göster</button>
+    <input type="file" id="imp" accept="application/json,text/plain" class="hide" onchange="impJ(event)">
+  </div>
+  <div class="card"><h3>Şifre değiştir</h3>
+    <input id="np" type="password" placeholder="Yeni şifre (min 4)" style="margin-bottom:10px">
+    <button class="btn ghost" onclick="chPw()">Değiştir</button>
+  </div>
+  <div class="card" style="margin-bottom:24px"><h3>Sıfırla</h3>
+    <button class="btn ghost" id="wipeBtn" style="color:#f0f0f0;opacity:.75" onclick="wipe()">Tüm verileri sil</button>
+  </div>`;
+}
+window.preset=()=>{D.kcal=3300;D.prot=175;save();rSet();toast("Hedef güncellendi");};
+window.saveT=()=>{D.kcal=+document.getElementById("tk").value||3100;
+  D.prot=+document.getElementById("tp").value||165;save();toast("Hedefler güncellendi");};
+window.chPw=()=>{const v=document.getElementById("np").value.trim();
+  if(v.length<4)return toast("En az 4 karakter");D.pw=hash(v);save();toast("Şifre değişti");
+  document.getElementById("np").value="";};
+window.expJ=()=>{const b=document.getElementById("bkp");
+  b.classList.remove("hide");b.value=JSON.stringify(D);b.select();};
+window.copyJ=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(D));
+  toast("Panoya kopyalandi");}catch(e){document.getElementById("bkp").select();toast("Elle kopyala (secili)");}};
+window.impJ=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{D=Object.assign(D,JSON.parse(r.result));save();toast("Yedek yüklendi");render();}
+  catch(x){toast("Dosya okunamadı");}};r.readAsText(f);};
+let wipeArm=0;
+window.wipe=()=>{const b=document.getElementById("wipeBtn");
+  if(!wipeArm){wipeArm=1;b.textContent="Emin misin? Tekrar bas — geri alınamaz";
+    setTimeout(()=>{wipeArm=0;if(document.getElementById("wipeBtn"))document.getElementById("wipeBtn").textContent="Tüm verileri sil";},4000);return;}
+  try{localStorage.removeItem(K);}catch(e){}location.reload();};
+
+/* republish sonrasi oturumu koru */
+try{const h=self.claude&&self.claude.hot;
+if(h){h.snapshot(()=>({u:!document.getElementById("app").classList.contains("hide"),v:view}));
+h.ready(d=>{if(d&&d.u&&D.pw){view=d.v||"today";
+  document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x.dataset.v===view));
+  unlock();}});}}catch(e){}
+</script>
+</body>
+</html>
